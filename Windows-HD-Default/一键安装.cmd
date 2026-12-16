@@ -42,8 +42,8 @@ set "HACKNEYED_SOURCE=%~dp0"
   "};" ^
   "Add-Type -AssemblyName System.IO.Compression.FileSystem;" ^
   "$src=Join-Path $env:HACKNEYED_SOURCE 'Data';" ^
-  "$hashes=@{Light='45fcfaf59c68f54353cd7f96c89a17b737a213859309a74d4df85f32a7a1d64f';Dark='226797213e2114f73c4ace117328821e9ba07677269bd181738e1fabc2063fb5'};" ^
-  "$bytes=@{};" ^
+  "$hashes=@{Light='dbdb157b5366ceb27ea9c25e332820d0986a36a3813ba0575145f838af2e1b3c';Dark='dc7455e1edb911b920c63ab205dfd40a60588b2e5fadd8a62d95913b999f00d2'};" ^
+  "$bytes=@{};$upgrade=@{};$prev=@{'Dark/HD Default/default.cur'='d6dbfa75badb180eec7cdfd2aa9685e585fc6a450a06b9fab21fe2100fe5b2e8';'Dark/HD Default/default_left.cur'='d3dd8673fb3773dcae4b30afb7b3fc5d98e74f90502f13bc3d9da7c153809781';'Dark/HD Default/help.cur'='414f2ee22ff9d103e0f7597efe771d20625b5a7869fb200b8f1552be90ae23b4';'Dark/HD Default/help_left.cur'='333a94049d6cf063f50aec0e097bb2d034706b9912fc575566001099dacdc657';'Dark/HD Default/progress.ani'='8b11ad3176d95bc05f5a6925588293f84d32a1624444616a44bd204b33bdea6a';'Dark/HD Default/progress_left.ani'='3b934deafa6a84793e612c2111bb4a576ea772bb14612a849b0d2dd59d120d0d';'Light/HD Default/default.cur'='7f7031a77f193d10d96ca55df9f910d0ba241de6acbbf1a8b0140594746b6e64';'Light/HD Default/default_left.cur'='d9c36ba78b9dae436ed33b352c09cb34c671e54ffef129904f96b2d909793c35';'Light/HD Default/help.cur'='6c677775b53284ae51c1b72110efa7b67578a5ad46384045d9f1c8aceabce8d3';'Light/HD Default/help_left.cur'='77a430376d4552f669be1d16d5a945f0907d76ed17781779206f075340c80ee0';'Light/HD Default/progress.ani'='c1baaea40b676b30d12dee76dbde55b421e15f1650c2f71960a2201b154ce7de';'Light/HD Default/progress_left.ani'='f0e0cd3ab2e68c7953699a4c28765f4b2fa5ae1992d87bff265a0bd9d711f64e'};" ^
   "foreach ($color in 'Light','Dark'){" ^
   "$stem=if ($color -eq 'Light'){'Hackneyed-HD-0.9.3'}else{'Hackneyed-Dark-HD-0.9.3'};" ^
   "$zip=Join-Path $src ($stem+'.zip');" ^
@@ -63,10 +63,10 @@ set "HACKNEYED_SOURCE=%~dp0"
   "};" ^
   "if ($bytes.Count -ne 40){throw '光标文件数量异常'};" ^
   "foreach ($path in $bytes.Keys){" ^
-  "if ([IO.File]::Exists($path) -and [Convert]::ToBase64String([IO.File]::ReadAllBytes($path)) -ne [Convert]::ToBase64String($bytes[$path])){throw ('目标文件已被修改，已停止安装 '+$path)};" ^
+  "if ([IO.File]::Exists($path) -and [Convert]::ToBase64String([IO.File]::ReadAllBytes($path)) -ne [Convert]::ToBase64String($bytes[$path])){$hash=[Security.Cryptography.SHA256]::Create().ComputeHash([IO.File]::ReadAllBytes($path));if ([BitConverter]::ToString($hash).Replace('-','') -ne $prev[$files[$path]]){throw ('目标文件已被修改，已停止安装 '+$path)};$upgrade[$path]=$true};" ^
   "};" ^
   "foreach ($dir in $dirs){[void][IO.Directory]::CreateDirectory($dir)};" ^
-  "foreach ($path in $bytes.Keys){if (![IO.File]::Exists($path)){[IO.File]::WriteAllBytes($path,$bytes[$path])}};" ^
+  "foreach ($path in $bytes.Keys){if ($upgrade[$path] -or ![IO.File]::Exists($path)){[IO.File]::WriteAllBytes($path,$bytes[$path])}};" ^
   "foreach ($name in $schemes.Keys){$key.SetValue($name,$schemes[$name],[Microsoft.Win32.RegistryValueKind]::ExpandString)};" ^
   "Write-Host '已添加 4 套 Hackneyed HD Default 方案。请在「指针」页选择方案并点击「应用」。';" ^
   "$key.Close();" ^

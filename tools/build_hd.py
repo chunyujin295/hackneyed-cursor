@@ -1,4 +1,4 @@
-"""Build a separate Windows cursor theme from the bundled Hackneyed 0.9.3 SVGs.
+"""Build the Windows theme from Hackneyed 0.9.3 Xcursor frames and SVGs.
 
 Python 3.10+ with resvg-py==0.5.0 and Pillow==13.0.0.
 Builds only the Windows-HD-Default/ variant.
@@ -8,7 +8,7 @@ from io import BytesIO
 import json
 from pathlib import Path
 import shutil
-from struct import pack
+from struct import pack, unpack_from
 import tarfile
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
@@ -16,10 +16,25 @@ from PIL import Image
 from resvg_py import svg_to_bytes
 
 ROOT = Path(__file__).resolve().parents[1]
-# Windows' 32 px default arrow has a 12 x 19 px opaque body. The original
-# SVG produces that body at 24 px. Keep the OS canvas and pad after rendering.
-# Larger arrow bodies follow the measured Windows default height (~0.58*n).
-ARROW_SIDES = {
+# Author-supplied Xcursor images at 24, 36, ..., 96 align with 32, 48, ..., 128.
+ARROWS = ('default', 'help', 'progress')
+# Approved file hashes from the previous HD Default build, keyed by relative path.
+PREVIOUS = {
+    'Dark/HD Default/default.cur': 'd6dbfa75badb180eec7cdfd2aa9685e585fc6a450a06b9fab21fe2100fe5b2e8',
+    'Dark/HD Default/default_left.cur': 'd3dd8673fb3773dcae4b30afb7b3fc5d98e74f90502f13bc3d9da7c153809781',
+    'Dark/HD Default/help.cur': '414f2ee22ff9d103e0f7597efe771d20625b5a7869fb200b8f1552be90ae23b4',
+    'Dark/HD Default/help_left.cur': '333a94049d6cf063f50aec0e097bb2d034706b9912fc575566001099dacdc657',
+    'Dark/HD Default/progress.ani': '8b11ad3176d95bc05f5a6925588293f84d32a1624444616a44bd204b33bdea6a',
+    'Dark/HD Default/progress_left.ani': '3b934deafa6a84793e612c2111bb4a576ea772bb14612a849b0d2dd59d120d0d',
+    'Light/HD Default/default.cur': '7f7031a77f193d10d96ca55df9f910d0ba241de6acbbf1a8b0140594746b6e64',
+    'Light/HD Default/default_left.cur': 'd9c36ba78b9dae436ed33b352c09cb34c671e54ffef129904f96b2d909793c35',
+    'Light/HD Default/help.cur': '6c677775b53284ae51c1b72110efa7b67578a5ad46384045d9f1c8aceabce8d3',
+    'Light/HD Default/help_left.cur': '77a430376d4552f669be1d16d5a945f0907d76ed17781779206f075340c80ee0',
+    'Light/HD Default/progress.ani': 'c1baaea40b676b30d12dee76dbde55b421e15f1650c2f71960a2201b154ce7de',
+    'Light/HD Default/progress_left.ani': 'f0e0cd3ab2e68c7953699a4c28765f4b2fa5ae1992d87bff265a0bd9d711f64e',
+}
+
+UP_ARROW_SIDES = {
     32: 24, 40: 27, 48: 34, 56: 42, 64: 48, 72: 53, 80: 59,
     88: 64, 96: 70, 104: 76, 112: 82, 120: 87, 128: 92,
     144: 103, 160: 116, 176: 127, 192: 139, 208: 149,
@@ -28,8 +43,10 @@ ARROW_SIDES = {
 
 
 def artwork_size(n, role):
-    if role in ('default', 'help', 'progress', 'sb_up_arrow'):
-        return ARROW_SIDES[n]
+    if role in ARROWS:
+        return n * 3 // 4
+    if role == 'sb_up_arrow':
+        return UP_ARROW_SIDES[n]
     # Preserve aspect ratios; use separate target lengths for non-arrow roles.
     base = {'pointer': 26, 'wait': 24, 'not-allowed': 20, 'pencil': 30,
             'move': 29, 'ns-resize': 27, 'ew-resize': 27,
@@ -45,13 +62,45 @@ RIGHT = LEFT + ('wait', 'text', 'crosshair', 'not-allowed', 'ns-resize',
                 'ew-resize', 'nwse-resize', 'nesw-resize', 'move', 'sb_up_arrow')
 
 
-def make_cur(svg, meta, sizes, role):
+def read_arrow_frames(tar, theme, role):
+    """Decode the actual Linux artwork and tip, keeping frame order per size."""
+    images = {}
+    blob = tar.extractfile(f'{theme}/cursors/{role}').read()
+    magic, header, version, count = unpack_from('<4s3I', blob)
+    assert magic == b'Xcur' and version == 0x10000
+    for i in range(count):
+        kind, size, offset = unpack_from('<3I', blob, header + 12*i)
+        if kind != 0xfffd0002:
+            continue
+        length, _, _, _, w, h, x, y, delay = unpack_from('<9I', blob, offset)
+        assert w == h == size and x < w and y < h
+        pos = offset + length
+        raw = blob[pos:pos+4*w*h]
+        # Xcursor has premultiplied colors. Invert with nearest-integer rounding
+        # to preserve the source pixels across the Windows straight-alpha step.
+        data = bytearray(raw)
+        for j in range(3, len(data), 4):
+            a = data[j]
+            if 0 < a < 255:
+                for k in range(j-3, j):
+                    data[k] = min(255, (data[k]*255 + a//2)//a)
+        image = Image.frombytes('RGBA', (w,h), bytes(data), 'raw', 'BGRA')
+        images.setdefault(size, []).append((image, x, y, delay))
+    return images
+
+
+def make_cur(svg, meta, sizes, role, source, index):
     directory = bytearray(pack('<HHH', 0, 2, len(sizes)))
     data = bytearray()
     for n in sizes:
         side = artwork_size(n, role)
-        png = svg_to_bytes(svg_string=svg, width=side, height=side, skip_system_fonts=True)
-        art = Image.open(BytesIO(png)).convert('RGBA')
+        if side in source:
+            art, x, y, delay = source[side][index]
+            assert meta.get('delay', delay) == delay
+        else:
+            png = svg_to_bytes(svg_string=svg, width=side, height=side, skip_system_fonts=True)
+            art = Image.open(BytesIO(png)).convert('RGBA')
+            x, y = (int(meta['hotspot_'+k]*side/meta['nominal_size']+.5) for k in 'xy')
         assert art.size == (side, side) and art.getbbox()
         # Integer translation only. Never stretch a raster or clip a shadow.
         pad = (n - side) // 2
@@ -63,7 +112,7 @@ def make_cur(svg, meta, sizes, role):
         bits = mask.tobytes('raw', '1', ((n+31)//32)*4, -1)
         header = pack('<IiiHH6I', 40, n, n*2, 1, 32, 0, len(pixels), 0, 0, 0, 0)
         entry = header + pixels + bits
-        hotspot = [pad + int(meta['hotspot_'+k]*side/meta['nominal_size']+.5) for k in 'xy']
+        hotspot = (pad + x, pad + y)
         assert all(0 <= h < n for h in hotspot)
         directory += pack('<BBHHHII', n%256, n%256, 0, *hotspot,
                           len(entry), 6+16*len(sizes)+len(data))
@@ -79,9 +128,10 @@ def convert(tar, theme, role):
     path = f'{theme}/cursors_scalable/{role}/'
     frames = json.load(tar.extractfile(path+'metadata.json'))
     icons, rates = [], []
-    for frame in frames:
+    source = read_arrow_frames(tar, theme, role) if role in ARROWS else {}
+    for index, frame in enumerate(frames):
         svg = tar.extractfile(path+frame['filename']).read().decode('utf8')
-        icons.append(make_cur(svg, frame, SIZES if len(frames)==1 else ANI_SIZES, role))
+        icons.append(make_cur(svg, frame, SIZES if len(frames)==1 else ANI_SIZES, role, source, index))
         if 'delay' in frame:
             rates.append(max(1, round(frame['delay'] * 60 / 1000)))
     if len(icons)==1:
@@ -113,7 +163,15 @@ def main():
     variant = 'HD Default'
     dest_dir = ROOT / 'Windows-HD-Default'
     (dest_dir/'Data').mkdir(parents=True, exist_ok=True)
+    previous = ';'.join(f"'{path}'='{digest}'" for path, digest in PREVIOUS.items())
     replacements = {
+        "$bytes=@{};": "$bytes=@{};$upgrade=@{};$prev=@{" + previous + "};",
+        "throw ('目标文件已被修改，已停止安装 '+$path)": (
+            "$hash=[Security.Cryptography.SHA256]::Create().ComputeHash([IO.File]::ReadAllBytes($path));"
+            "if ([BitConverter]::ToString($hash).Replace('-','') -ne $prev[$files[$path]])"
+            "{throw ('目标文件已被修改，已停止安装 '+$path)};$upgrade[$path]=$true"
+        ),
+        "if (![IO.File]::Exists($path))": "if ($upgrade[$path] -or ![IO.File]::Exists($path))",
         r'Hackneyed\0.9.3': r'Hackneyed\HD-Default-0.9.3',
         "'Standard','King-size'": "'HD Default'",
         "if ($size -eq 'Standard'){''}else{'_large'}": "''",
