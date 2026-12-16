@@ -1,0 +1,26 @@
+Hackneyed HD 0.9.3  |  Linux
+
+选一份 tar.bz2 即可。Light 为浅色，Dark 为深色，Right 为右手，Left 为左手。
+如果习惯 Windows 的 HD Default 浅色右手版，可先选 Light/Hackneyed-HD-Light-Right-0.9.3.tar.bz2，从 24 px 试起。
+Linux 版保持作者原有的大小和比例。Linux 的尺寸选项与 Windows 的档位没有固定对应关系。
+
+安装
+如果拿到的是 ZIP，先解压外层 ZIP。把所需的 tar.bz2 放到 Linux 上再解压，保留符号链接。
+在 KDE Plasma 的光标设置中，若有「从文件安装」，可以直接选择其中一份 tar.bz2。
+也可以打开终端进入所选压缩包的目录。例如在 Light 目录中运行
+
+mkdir -p "$HOME/.local/share/icons"
+tar -xjf Hackneyed-HD-Light-Right-0.9.3.tar.bz2 -C "$HOME/.local/share/icons"
+
+再到桌面的光标主题设置选择 Hackneyed HD Light Right。应用仍显示旧光标时，请重启该应用或重新登录。
+选用其他版本时请替换压缩包名和主题名。四种版本各有独立目录，可以与原主题共存。
+卸载时先选回其他方案，然后从图标目录移除相应的 Hackneyed-HD- 配色和方向目录。
+
+图像与兼容性
+保留原版 cursors_scalable 下的 SVG 和元数据。原有 24、36、48、60、72、84、96 像素的 Xcursor 图像原样保留。
+其余尺寸从 SVG 单独渲染，覆盖 16 至 256 像素共 37 档，含 30、32、42、54 等常见中间尺寸。
+如果桌面或应用已经直接渲染 SVG，外观可能不变。使用其他尺寸或自带指针的应用仍可能自行缩放。
+兼容性测试使用 Ubuntu 22.04 的 libXcursor 读取四份主题。未在完整的图形桌面上逐个应用测试。
+
+非官方扩展版，原主题作者 Richard Ferreira。许可见 LICENSE.txt。
+https://gitlab.com/Enthymeme/hackneyed-x11-cursors/-/releases/0.9.3

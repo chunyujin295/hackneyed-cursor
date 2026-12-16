@@ -1,10 +1,14 @@
 ﻿Hackneyed 0.9.3  |  Windows 与 Linux 合集
 
-Windows 用户
+高清版
+Windows 请进入 Windows-HD-Default，双击「一键安装.cmd」。
+Linux 请进入 Linux-HD，按配色和左右手选择一个 tar.bz2。
+
+Windows 原版
 进入 Windows 文件夹，双击「一键安装.cmd」，再到「指针」选项卡选方案并应用。
 Light.png 和 Dark.png 是两种配色的预览。Original 中的两个 ZIP 为安装程序所需的原版文件。
 
-Linux 用户
+Linux 原版
 进入 Linux 文件夹，选择 Light 或 Dark。通常可以从 Scalable 下的 right-handed 版本开始。
 两个配色各有可缩放、24px、36px、48px 四档，每档含左右手两个原包。
 
