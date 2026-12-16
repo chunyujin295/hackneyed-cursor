@@ -1,0 +1,26 @@
+﻿Hackneyed 0.9.3  |  Windows 10 / 11
+
+安装
+1. 如果拿到的是 ZIP，请先全部解压。保留 Original 文件夹及里面的两个原版 ZIP，无需再次解压。
+2. 双击「一键安装.cmd」。脚本使用 Windows 自带的 PowerShell，无需联网或管理员权限。
+3. 在「鼠标属性 → 指针」中展开「方案」，选一套 Hackneyed，点击「应用」。
+   如果窗口没有自动打开，请按 Win + R，输入 main.cpl 并回车，然后切到「指针」页。
+   如果之前已打开鼠标属性，请关闭后重新打开，以便刷新列表。
+
+怎么选
+默认大小的白箭头、右手用法，请选 Hackneyed Light - Standard - Right (0.9.3)。
+黑箭头请选 Dark，放大版请选 King-size，左手版请选 Left。
+两种配色 × 两种大小 × 两种方向，共 8 套。左手版只改变光标朝向，不会交换鼠标按键。
+Light.png 和 Dark.png 为作者的主题预览。Windows 使用其中 15 种角色。
+「位置选择」和「人员选择」使用 Windows 自带的图标，系统缺少这两个文件时使用链接选择手形。
+
+管理与卸载
+安装程序会核对两个原版包的 SHA-256，把 80 个光标放到 %LOCALAPPDATA%\Hackneyed\0.9.3，
+并在 HKCU\Control Panel\Cursors\Schemes 中登记 8 套方案。只影响当前用户，保留原先的选择。
+保留此文件夹便于以后卸载。切换回 Windows 默认方案并应用，再双击「卸载.cmd」，按 Y 确认。
+卸载只移除本版本的方案和对应光标，其他主题不受影响。
+部分 Windows 10 设备登录后可能需要重新应用，详见作者 README 的 Known bugs。
+
+主题与原版 ZIP 版权归 Richard Ferreira，许可证见 LICENSE.txt。
+安装和卸载脚本为本次整理时新增，未改动作者原包。
+https://gitlab.com/Enthymeme/hackneyed-x11-cursors/-/releases/0.9.3

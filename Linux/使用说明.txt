@@ -1,0 +1,23 @@
+Hackneyed 0.9.3  |  Linux
+
+在 Light（浅色）和 Dark（深色）里选一种，再按尺寸和左右手选择原版 tar.bz2。
+Scalable 含多尺寸 Xcursor 和 KDE 的 SVG 光标，通常先试这个版本。
+24px、36px、48px 是固定大小的位图版本。
+文件名以 right-handed 结尾的是右手版，left-handed 是左手版。
+解压后的左手主题名以 L 开头，例如 LHackneyed-Dark。
+
+KDE Plasma
+打开「系统设置」，搜索「光标」，在光标主题页面选择从文件安装，选中对应的 tar.bz2 并应用。
+若没有此选项，可用下面的方式手动安装。
+
+手动安装
+进入所选压缩包所在目录，打开终端。以 Light/Scalable 下的右手版为例，运行
+
+mkdir -p "$HOME/.icons"
+tar -xjf Hackneyed-0.9.3-right-handed.tar.bz2 -C "$HOME/.icons"
+
+选择其他版本时，把上面的文件名换成对应文件名。然后在桌面环境的设置中选中主题并应用。
+若应用仍显示旧光标，可重启该应用或重新登录。建议直接在 Linux 上解压，以便保留符号链接。
+
+主题作者 Richard Ferreira，许可证见 LICENSE.txt。
+https://gitlab.com/Enthymeme/hackneyed-x11-cursors/-/releases/0.9.3
